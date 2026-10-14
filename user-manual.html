@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreqOut — User Manual</title>
+<meta name="description" content="FreqOut user manual: set up an RTL-SDR dongle with rtl_tcp on a Mac, PC or Raspberry Pi, sweep the UHF band, read the spectrum, and coordinate radio mic frequencies.">
+<style>
+  body { font-family: -apple-system, sans-serif; max-width: 720px; margin: 48px auto; padding: 0 24px; color: #1c1c1e; }
+  h1 { font-size: 2rem; font-weight: 700; }
+  h2 { font-size: 1.35rem; font-weight: 600; margin-top: 48px; padding-top: 24px; border-top: 1px solid #e5e5ea; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin-top: 28px; }
+  p, li { line-height: 1.65; color: #3a3a3c; }
+  ul, ol { padding-left: 1.4em; }
+  a { color: #0071e3; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; background: #f2f2f7; padding: 1px 4px; border-radius: 4px; }
+  pre { background: #f2f2f7; padding: 12px 14px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid #0071e3; background: #f5f9ff; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+  th { text-align: left; font-weight: 600; padding: 8px 12px; background: #f2f2f7; }
+  td { padding: 8px 12px; border-top: 1px solid #e5e5ea; vertical-align: top; line-height: 1.5; color: #3a3a3c; }
+  nav ol { columns: 2; column-gap: 32px; }
+  footer { margin-top: 64px; font-size: 0.85rem; color: #8e8e93; }
+</style>
+</head>
+<body>
+<h1>FreqOut — User Manual</h1>
+
+<p>FreqOut is a UHF spectrum survey tool for production sound. You sweep a venue
+before deploying radio microphones, see what is already occupying the band, and
+pick clear frequencies with confidence.
+<a href="https://apps.apple.com/app/id6780006435">Get FreqOut on the App Store</a>.</p>
+
+<nav>
+<ol>
+  <li><a href="#what-you-need">What you need</a></li>
+  <li><a href="#quick-start">Quick start — Mac or PC</a></li>
+  <li><a href="#pi-rig">Pi rig</a></li>
+  <li><a href="#sweep">Doing a sweep</a></li>
+  <li><a href="#display">Reading the display</a></li>
+  <li><a href="#coordinating">Coordinating frequencies</a></li>
+  <li><a href="#gain">Gain setting</a></li>
+  <li><a href="#demo">Demo mode</a></li>
+  <li><a href="#troubleshooting">Troubleshooting</a></li>
+  <li><a href="#limitations">Limitations</a></li>
+</ol>
+</nav>
+
+<h2 id="what-you-need">What you need</h2>
+<div class="table-wrap"><table>
+  <tr><th>Item</th><th>Purpose</th></tr>
+  <tr><td>iPhone or iPad (iOS 17+)</td><td>Runs the app</td></tr>
+  <tr><td>RTL-SDR dongle (e.g. NESDR SMArt v5)</td><td>The receiver hardware</td></tr>
+  <tr><td>Antenna</td><td>Supplied with most dongles; a half-wave whip is fine for surveys</td></tr>
+  <tr><td>A way to run rtl_tcp</td><td>Any Mac, Windows PC, Linux machine, or Raspberry Pi on the same network</td></tr>
+</table></div>
+
+<p>The app does not talk to the dongle directly — it connects to <code>rtl_tcp</code>, a
+lightweight server that streams raw IQ samples over the network. Anything
+that can run <code>rtl_tcp</code> and reach the iPhone or iPad over Wi-Fi works as a back end:</p>
+<div class="table-wrap"><table>
+  <tr><th>Back end</th><th>How to get rtl_tcp</th></tr>
+  <tr><td><strong>Mac</strong></td><td><code>brew install librtlsdr</code> or build from source</td></tr>
+  <tr><td><strong>Raspberry Pi</strong></td><td><code>sudo apt install rtl-sdr</code></td></tr>
+  <tr><td><strong>Linux PC/laptop</strong></td><td><code>sudo apt install rtl-sdr</code> (Debian/Ubuntu)</td></tr>
+  <tr><td><strong>Windows PC</strong></td><td>Download the Zadig rtl-sdr release; rtl_tcp.exe is included</td></tr>
+</table></div>
+
+<p>In every case the server command is the same:</p>
+<pre><code>rtl_tcp -a 0.0.0.0 -p 1234 -b 4</code></pre>
+<p>Run it on whichever machine has the dongle plugged in, then point the app at
+that machine's IP address.</p>
+
+<h2 id="quick-start">1. Quick start — Mac or PC + home/venue Wi-Fi</h2>
+<ol>
+  <li>Plug the dongle into your computer.</li>
+  <li>Open a terminal (Mac/Linux) or Command Prompt (Windows) and run:
+<pre><code>rtl_tcp -a 0.0.0.0 -p 1234 -b 4</code></pre>
+    You should see &#8220;Found Rafael Micro R820T tuner&#8221; and &#8220;Tuned to 100000000 Hz.&#8221;</li>
+  <li>On your iPhone/iPad, join the same Wi-Fi network as the computer.</li>
+  <li>Open FreqOut → <strong>&#9881;</strong> → Source: <strong>rtl_tcp</strong>, Host: <strong>the computer's LAN IP</strong>
+    (on a Mac, find it in System Settings → Network), Port: <strong>1234</strong>.</li>
+  <li>Set your frequency range (e.g. 606–614 MHz for UK Ch 38) and tap <strong>Sweep</strong>.</li>
+</ol>
+
+<blockquote><p><strong>Tip:</strong> Some rtl_tcp builds crash when the app disconnects.
+On a Mac or Linux machine, run it in a loop so it restarts by itself:</p>
+<pre><code>while true; do rtl_tcp -a 0.0.0.0 -p 1234 -b 4; sleep 1; done</code></pre></blockquote>
+
+<h2 id="pi-rig">2. Pi rig — portable, no computer, no venue Wi-Fi needed</h2>
+<p>The Pi rig is a Raspberry Pi with the dongle attached, broadcasting its own
+Wi-Fi hotspot. You power it from a USB battery pack and carry it to any venue.</p>
+<pre><code>[RTL-SDR] → USB → [Pi] → Wi-Fi hotspot "FreqOut" → iPhone/iPad</code></pre>
+
+<h3>First-time setup</h3>
+<ol>
+  <li>Flash <strong>Raspberry Pi OS Lite (64-bit)</strong> to a microSD with Raspberry Pi
+    Imager. Configure hostname <code>freqout-pi</code>, SSH, and your home Wi-Fi in the
+    Imager settings so you can SSH in for setup.</li>
+  <li>Boot, SSH in, then:
+<pre><code>sudo apt update &amp;&amp; sudo apt install -y rtl-sdr
+echo 'blacklist dvb_usb_rtl28xxu' | sudo tee /etc/modprobe.d/blacklist-rtl.conf
+sudo reboot</code></pre></li>
+  <li>Create the systemd service so rtl_tcp starts on boot:
+<pre><code>sudo nano /etc/systemd/system/rtl-tcp.service</code></pre>
+    Paste:
+<pre><code>[Unit]
+Description=rtl_tcp SDR server for FreqOut
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/rtl_tcp -a 0.0.0.0 -p 1234 -b 4
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+    Save (Ctrl+X, Y, Enter), then:
+<pre><code>sudo systemctl enable --now rtl-tcp</code></pre></li>
+  <li>Create the hotspot:
+<pre><code>sudo nmcli con add type wifi ifname wlan0 con-name FreqOutAP autoconnect yes ssid FreqOut mode ap
+sudo nmcli con modify FreqOutAP \
+    802-11-wireless-security.key-mgmt wpa-psk \
+    802-11-wireless-security.psk "freqout1" \
+    ipv4.method shared ipv4.addresses 10.42.0.1/24
+sudo nmcli con modify FreqOutAP 802-11-wireless.band a 802-11-wireless.channel 36
+sudo nmcli con up FreqOutAP</code></pre>
+    The Pi's Wi-Fi switches to the hotspot; SSH drops (expected). Choose your
+    own password in place of <code>freqout1</code> if you like.</li>
+</ol>
+
+<h3>Using the Pi rig at a venue</h3>
+<ol>
+  <li>Power the Pi from a USB battery pack; give it ~30 seconds to boot.</li>
+  <li>The <strong>FreqOut</strong> Wi-Fi network appears when it is ready.</li>
+  <li>On your iPhone/iPad: Settings → Wi-Fi → <strong>FreqOut</strong> (password <code>freqout1</code>).</li>
+  <li>In the app: &#9881; → source <strong>rtl_tcp</strong>, host <strong><code>10.42.0.1</code></strong>, port <strong><code>1234</code></strong>.</li>
+  <li>Sweep.</li>
+</ol>
+
+<h3>Pi maintenance (software updates etc.)</h3>
+<pre><code>sudo nmcli con down FreqOutAP   # drops hotspot, Pi rejoins your home Wi-Fi
+ssh pi@freqout-pi.local         # SSH in from your computer
+sudo apt update &amp;&amp; sudo apt upgrade -y
+sudo nmcli con up FreqOutAP     # restore hotspot when done</code></pre>
+
+<h2 id="sweep">3. Doing a sweep</h2>
+<p><strong>Set the frequency range.</strong> For UK radio microphone work the key range is
+<strong>606–614 MHz</strong> (TV Channel 38, covered by the Ofcom UK-wide PMSE shared
+licence). You can widen to 470–614 MHz for a full survey of the UHF mic band.</p>
+<p><strong>Tap Sweep.</strong> The app divides the range into 1.92 MHz segments, retunes the
+dongle through each, and stitches the results into a single trace. A Ch 38
+sweep takes a few seconds; the full 470–1000 MHz range takes about two minutes.</p>
+<p><strong>Successive sweeps</strong> update a max-hold trace (amber) that keeps the highest
+reading seen in each bin across all passes. The live trace (cyan) shows the
+current pass. Between them you see both the instantaneous state and the
+worst-case occupancy since you started.</p>
+<p><strong>Reset max hold</strong> clears the amber trace and starts fresh — useful after you
+have moved position or switched antennas.</p>
+
+<h2 id="display">4. Reading the display</h2>
+
+<h3>Spectrum view</h3>
+<p>The upper panel shows power in dBFS on the vertical axis and frequency on the
+horizontal axis.</p>
+<div class="table-wrap"><table>
+  <tr><th>Colour</th><th>Meaning</th></tr>
+  <tr><td>Cyan</td><td>Live trace — current sweep pass</td></tr>
+  <tr><td>Amber</td><td>Max-hold — highest level seen in each bin across all passes</td></tr>
+</table></div>
+<p>Grid lines mark the per-band power thresholds. Frequency labels and band
+overlays (e.g. &#8220;Ch 38 UK shared licence&#8221;) appear automatically based on the
+UK band plan.</p>
+<p><strong>Zooming in.</strong> Pinch to zoom the spectrum horizontally; drag left or right to pan when zoomed.
+Double-tap the spectrum (or tap <strong>Fit</strong> in the status bar) to return to the full swept range.
+The waterfall zooms in lockstep. Zoom resets automatically whenever you run a new sweep.</p>
+<p><strong>A narrow spike</strong> is a classic analog FM wireless transmitter (Lectrosonics,
+Sennheiser G-series, etc.) — all the power in one or two bins.</p>
+<p><strong>A wide, flat-topped block</strong> is a digital wireless transmitter (Audio Ltd
+A10, Zaxcom, Shure Axient Digital, etc.) — power spread across ~200 kHz.
+The block reads ~20 dB lower per bin than an analog carrier of the same total
+power; this is normal and expected, not a weak signal. The app uses
+<strong>channel power</strong> (integrated over 200 kHz) to score all transmitters fairly,
+so a digital block is detected and ranked correctly regardless of how low its
+individual bins appear.</p>
+
+<h3>Waterfall</h3>
+<p>Below the spectrum, the waterfall shows time running downward — the most
+recent sweep is at the top, older sweeps scroll down. Colour encodes power:
+dark blue = quiet, cyan = moderate, yellow/orange = strong. A persistent
+vertical stripe is a continuous occupant; a brief flash is intermittent.</p>
+
+<h3>Band verdict chips</h3>
+<p>A row of chips below the waterfall shows one verdict per TV channel (and
+other key bands) in the swept range:</p>
+<div class="table-wrap"><table>
+  <tr><th>Colour</th><th>Meaning</th></tr>
+  <tr><td>Green</td><td>Clear — safe to use</td></tr>
+  <tr><td>Amber</td><td>Caution — some activity, monitor carefully</td></tr>
+  <tr><td>Red</td><td>Busy — occupied, avoid</td></tr>
+</table></div>
+<p>The number on each chip is the peak power in dBFS for that channel.
+Verdicts use both per-bin peak and 200 kHz channel power, so digital
+transmitters flip a band to amber or red just as reliably as analog carriers.</p>
+
+<h3>Avoid list</h3>
+<p>Below the chips, <strong>Avoid:</strong> lists the specific frequencies of the strongest
+occupied regions, ranked by channel power. These are the frequencies to
+steer clear of when coordinating. FM-harmonic ghost images (tuner artefacts
+at multiples of local FM broadcast stations) are tagged <strong>(FM?)</strong> and should
+be verified before being relied upon.</p>
+
+<h3>Computer noise and the Weak list</h3>
+<p>Laptops, USB hubs, monitors and comms gear radiate narrow lines that a
+nearby receiver picks up just as the survey antenna does. In testing, a
+MacBook Pro put lines at 607.8, 608.5 and 613.8 MHz into a dongle plugged
+into its right-hand USB ports; the left-hand ports, or a hub 30 cm away,
+were clean.</p>
+<ul>
+  <li>Keep the survey antenna at least 30 cm from computers, and try another
+    USB port or a hub if unexpected lines appear.</li>
+  <li>Survey from where the receivers will sit, with the laptops and comms
+    gear there running. A line seen at that position is worth avoiding.</li>
+  <li>The exact frequencies depend on the equipment, so re-survey if the kit
+    near the receivers changes.</li>
+</ul>
+<p>From the next update, signals less than 15 dB above the noise floor are
+listed separately, in grey, as <strong>Weak — avoid if receivers sit near
+computers</strong>, so local noise doesn't crowd real transmitters out of the
+Avoid list.</p>
+
+<h2 id="coordinating">5. Coordinating frequencies</h2>
+
+<h3>The basic rule</h3>
+<p>Survey with your own transmitters <strong>switched off</strong>. You are measuring what is
+already in the band — other productions, permanent installations, DTT
+broadcast leakage. Your own rig is what you are trying to fit around everyone
+else.</p>
+
+<h3>Analog transmitters (Lectrosonics, Sennheiser G-series, etc.)</h3>
+<p>Narrow spikes on the spectrum. Require clean spectrum with no intermodulation
+products landing within ~150 kHz of your chosen channel. Standard coordination
+tools (FreqFinder, IAS) handle these well.</p>
+
+<h3>Digital transmitters (Audio Ltd A10, Zaxcom, Shure Axient Digital, etc.)</h3>
+<p>Wide flat-topped blocks ~200 kHz wide. Their receivers tolerate IM products
+landing on-channel — error correction absorbs them as extra noise. This means:</p>
+<ul>
+  <li>You can pack digital channels on a uniform grid (e.g. 400 kHz spacing)
+    without worrying about IM products; the grid folds all products back onto
+    itself.</li>
+  <li>Coordination tools like FreqFinder will flag the entire grid as clashing —
+    this is expected and can be ignored for digital channels.</li>
+  <li>The true victims for IM protection are any analog transmitters in the rig.</li>
+</ul>
+
+<h3>Mixed rigs (digital + analog)</h3>
+<p>Pack your digital channels on a tight uniform grid at one end of the band.
+Coordinate your analog channels in the remaining spectrum, checking IM
+products from <em>all</em> transmitters (digital + analog) against the analog
+receiver frequencies only. FreqFinder: enter only the analog channels; ignore
+warnings about products landing on digital frequencies.</p>
+
+<h3>UK Ch 38 (606–614 MHz)</h3>
+<p>The 8 MHz TV channel 38 is the primary UK PMSE allocation, covered by
+Ofcom's UK-wide shared licence. Up to ~10 channels fit in typical venue
+conditions. A practical mixed-rig starting plan (6× digital + 4× analog):</p>
+<div class="table-wrap"><table>
+  <tr><th>Channels</th><th>Frequencies</th><th>Notes</th></tr>
+  <tr><td>Digital ×6</td><td>606.6, 607.0, 607.4, 607.8, 608.2, 608.6 MHz</td><td>400 kHz uniform grid</td></tr>
+  <tr><td>Analog ×2 (Lectro)</td><td>611.3, 613.7 MHz</td><td>100 kHz Lectro raster</td></tr>
+  <tr><td>Analog ×2 (G4)</td><td>611.9, 613.0 MHz</td><td></td></tr>
+</table></div>
+<p>This plan has been verified clean: worst-case 2T3O margin 300 kHz, 2T5O/3T3O
+margin 100 kHz against all four analog channels from all ten transmitters.
+Substitute frequencies as needed based on your sweep results.</p>
+
+<h2 id="gain">6. Gain setting</h2>
+<p>The default tuner gain of about 21 dB suits a passive whip antenna in a typical
+venue. If you see signals approaching 0 dBFS (the top of the display), reduce
+gain in &#9881; — an overloaded front end raises the apparent noise floor and
+creates intermodulation products inside the dongle itself, making quiet
+spectrum look busier than it is. In a quiet venue, work up from there until
+the noise floor is stable and no wanted signals clip.</p>
+
+<h2 id="demo">7. Demo mode</h2>
+<p>With source set to <strong>Demo</strong>, the app sweeps simulated signals. No
+hardware is required. Data displayed in demo mode carries a <strong>DEMO</strong> watermark.</p>
+
+<h2 id="troubleshooting">8. Troubleshooting</h2>
+<div class="table-wrap"><table>
+  <tr><th>Symptom</th><th>Likely cause / fix</th></tr>
+  <tr><td>&#8220;No rtl_tcp server found&#8221;</td><td>Server not running, wrong IP, or firewall blocking port 1234</td></tr>
+  <tr><td>Connected but no sweep / instant sweep</td><td>Stale samples in the buffer — disconnect and reconnect; the server may need restarting</td></tr>
+  <tr><td>Noise floor suddenly much higher</td><td>Tuner overload from strong nearby signals — reduce gain; switch transmitters off during survey</td></tr>
+  <tr><td>Analog carriers hard to see / digital blocks very wide</td><td>Gain too high — same fix</td></tr>
+  <tr><td>Lines that move or vanish when the dongle moves</td><td>Noise from a nearby computer or hub — keep the antenna 30 cm away, try another USB port or a hub; survey from the receiver position with that kit running</td></tr>
+  <tr><td>FM? tags in avoid list</td><td>Tuner harmonic images of local FM stations — fit an FM band-stop filter on the antenna to eliminate at source</td></tr>
+  <tr><td>App shows DEMO watermark</td><td>Source picker is set to Demo — change to rtl_tcp in &#9881;</td></tr>
+  <tr><td>Pi rig: can't SSH after enabling hotspot</td><td>Join the FreqOut Wi-Fi from your computer and SSH to 10.42.0.1, or run <code>nmcli con down FreqOutAP</code> on the Pi first</td></tr>
+</table></div>
+
+<h2 id="limitations">9. Limitations</h2>
+<ul>
+  <li><strong>Receive only.</strong> FreqOut does not transmit and cannot programme transmitters.</li>
+  <li><strong>470–1000 MHz hardware range</strong>, practical survey range 470–614 MHz (UK UHF mic band).</li>
+  <li><strong>UK band plan.</strong> Overlays and licence notes reflect UK allocations.</li>
+  <li><strong>One client at a time.</strong> Only one device can connect to an rtl_tcp server simultaneously.</li>
+  <li><strong>Network connection.</strong> The dongle is reached through rtl_tcp over Wi-Fi, not plugged into the iPhone or iPad.</li>
+  <li><strong>No demodulation.</strong> The app shows power spectra only; it cannot decode audio from any transmitter.</li>
+</ul>
+
+<footer><a href="index.html">FreqOut</a> · <a href="support.html">Support</a> · <a href="privacy.html">Privacy</a></footer>
+</body>
+</html>
